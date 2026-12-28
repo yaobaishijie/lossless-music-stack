@@ -19,7 +19,7 @@
 html[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#8e8e93;--line:#38383a;--field:#1c1c1e}
 html[data-theme="light"]{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;--field:#fff}
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--text);min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));position:relative;overflow:hidden}
+body{background:var(--bg);color:var(--text);height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));position:relative;overflow:hidden}
 body::before{content:"";position:fixed;inset:-40px;background:url(login-bg.jpg) center/cover no-repeat;filter:blur(2px) saturate(1.1);z-index:0}
 body::after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.72));z-index:0}
 @media (prefers-color-scheme:light){body::after{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.68))}}
@@ -35,7 +35,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:.2px}
 .field label{font-size:15px;width:52px;flex:none;color:var(--text)}
 .field input{flex:1;border:none;background:none;outline:none;color:var(--text);font-size:16px;padding:16px 0;min-width:0}
 .field input::placeholder{color:var(--sub)}
-button{width:100%;margin-top:18px;background:var(--accent);color:#fff;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:600;cursor:pointer}
+button{width:100%;margin-top:18px;background:var(--accent);color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:600;cursor:pointer}
 button:active{opacity:.85}
 .err{display:none;color:var(--accent);font-size:14px;margin-top:16px}
 .err.on{display:block;animation:shake .35s}
