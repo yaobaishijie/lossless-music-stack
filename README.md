@@ -1,4 +1,6 @@
-# lossless-music-stack
+# WaveNest
+
+自托管无损音乐曲库：Navidrome 播放 + Soulseek 搜索下载 + 自动补封面歌词。
 
 轻量无损音乐服务：**只保留 Navidrome + 一个自研应用，两个容器**。
 
