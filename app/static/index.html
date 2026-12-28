@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>曲库</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json?v=2026.12.28.3">
+<meta name="app-version" content="2026.12.28.3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026.12.28.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="曲库">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
@@ -17,10 +18,13 @@
 html[data-theme="dark"]{--bg:#000;--group-bg:#000;--card:#1c1c1e;--text:#fff;--sub:#8e8e93;--line:rgba(84,84,88,.65);--search:rgba(118,118,128,.24);--tab-bg:rgba(22,22,24,.82);--seg:rgba(118,118,128,.24);--seg-on:#636366;--mini:#2c2c2e}
 html[data-theme="light"]{--bg:#fff;--group-bg:#f2f2f7;--card:#fff;--text:#000;--sub:#8e8e93;--line:rgba(60,60,67,.29);--search:rgba(118,118,128,.12);--tab-bg:rgba(249,249,249,.85);--seg:rgba(118,118,128,.12);--seg-on:#fff;--mini:#fff}
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
-html{height:100%;background:var(--bg)}
-/* iOS PWA standalone 下 100vh/100dvh 会比实际全屏矮（状态栏高度被重复扣除），
-   导致底栏下方留白。改用 fixed 四边锚定：底边直接贴视口底部，不依赖高度计算。 */
-body{background:var(--bg);color:var(--text);position:fixed;top:0;bottom:0;left:0;right:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none}
+html{background:var(--bg)}
+/* iOS standalone 已知坑（WebKit 237961 等）：100dvh/100%/fixed inset:0 都停在
+   安全区边界、比全屏矮一截状态栏，底栏下方留白。standalone 下必须用 100vh
+   文档流布局（100vh=物理全屏），配合 black-translucent + viewport-fit=cover。 */
+html,body{height:100dvh}
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:var(--app-h,100vh)}}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none}
 main{flex:1;min-height:0;position:relative;width:100%;max-width:560px;margin:0 auto}
 .page{display:none;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) 16px 24px;scrollbar-width:none}
 .page::-webkit-scrollbar{display:none}
@@ -154,6 +158,7 @@ html[data-theme="dark"] .player{border:none}
     <div class="grow"><div class="ic" style="background:#bf5af2"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg></div>补全封面歌词<span class="v" id="fix-btn" onclick="runFix()" style="color:var(--accent);cursor:pointer">立即运行</span></div>
     <div class="grow"><div class="ic" style="background:#636366"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg></div>存储空间<span class="v" id="set-size">—</span></div>
   </div>
+  <div class="group"><div class="grow"><div class="ic" style="background:#8e8e93"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg></div>版本<span class="v">2026.12.28.3</span></div></div>
   <div class="group">
     <form method="post" action="logout"><button type="submit" style="width:100%;background:none;border:none;padding:13px;font-size:15px;color:var(--accent);cursor:pointer">退出登录</button></form>
   </div>
@@ -356,6 +361,9 @@ async function runFix(){
   }catch(e){$('fix-btn').textContent='失败'}
 }
 loadLibrary();
+</script>
+<script>
+(function(){function pin(){if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){var h=Math.max(screen.height,screen.width)>Math.min(screen.height,screen.width)&&innerHeight>innerWidth?Math.max(screen.height,screen.width):innerHeight;document.documentElement.style.setProperty('--app-h',h+'px')}}pin();addEventListener('resize',pin);addEventListener('orientationchange',function(){setTimeout(pin,300)})})();
 </script>
 </body>
 </html>

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>登录 · 曲库</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=2026.12.28.3">
+<meta name="app-version" content="2026.12.28.3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,8 +20,8 @@
 html[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#8e8e93;--line:#38383a;--field:#1c1c1e}
 html[data-theme="light"]{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;--field:#fff}
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
-html{height:100%;background:var(--bg)}
-body{background:var(--bg);color:var(--text);position:fixed;top:0;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));overflow:hidden}
+html{background:var(--bg)}html,body{height:100dvh}@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
+body{background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));overflow:hidden}
 body::before{content:"";position:fixed;inset:-40px;background:url(login-bg.jpg) center/cover no-repeat;filter:blur(2px) saturate(1.1);z-index:0}
 body::after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.72));z-index:0}
 @media (prefers-color-scheme:light){body::after{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.68))}}
