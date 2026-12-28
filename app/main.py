@@ -4,7 +4,7 @@ backend; this app replaces Lidarr + slskd + Soularr + sidecar.
 
 Stdlib HTTP server + asyncio Soulseek client in one process, no web framework.
 """
-import asyncio, base64, hashlib, json, mimetypes, os, pathlib, re, shutil
+import asyncio, hashlib, hmac, json, mimetypes, os, pathlib, re, secrets, shutil
 import threading, time, urllib.parse, urllib.request, uuid
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -354,22 +354,51 @@ def navidrome_stream_url(file_rel):
 
 # ---------------------------------------------------------------- http
 STATIC = pathlib.Path(__file__).parent / 'static'
+sessions = {}   # token -> expiry epoch
+SESSION_TTL = 30 * 86400
+PUBLIC = {'/login': 'login.html', '/manifest.json': 'manifest.json',
+          '/apple-touch-icon.png': 'apple-touch-icon.png',
+          '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png',
+          '/login-bg.jpg': 'login-bg.jpg'}
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def _session_token(self):
+        for part in self.headers.get('Cookie', '').split(';'):
+            k, _, v = part.strip().partition('=')
+            if k == 'music_session':
+                return v
+        return ''
+
     def _auth_ok(self):
         if not WEB_PASS:
             return True
-        h = self.headers.get('Authorization', '')
-        if h.startswith('Basic '):
-            try:
-                user, pw = base64.b64decode(h[6:]).decode().split(':', 1)
-                return user == WEB_USER and pw == WEB_PASS
-            except Exception:
-                return False
-        return False
+        exp = sessions.get(self._session_token())
+        return bool(exp and exp > time.time())
+
+    def _redirect(self, loc, cookie=None):
+        self.send_response(302)
+        self.send_header('Location', loc)
+        if cookie:
+            self.send_header('Set-Cookie', cookie)
+        self.end_headers()
+
+    def _serve_static(self, name):
+        f = STATIC / name
+        if not f.exists():
+            self._json({'error': 'not found'}, 404); return
+        data = f.read_bytes()
+        self.send_response(200)
+        self.send_header('Content-Type',
+                         mimetypes.guess_type(name)[0] or 'application/octet-stream')
+        if name.endswith('.html'):
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'max-age=86400' if name.endswith('.png')
+                         else 'no-cache')
+        self.end_headers(); self.wfile.write(data)
 
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode()
@@ -386,17 +415,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path, qs = parsed.path, urllib.parse.parse_qs(parsed.query)
+        if path in PUBLIC:
+            if path == '/login' and self._auth_ok():
+                self._redirect('./'); return
+            self._serve_static(PUBLIC[path]); return
         if not self._auth_ok():
-            self.send_response(401)
-            self.send_header('WWW-Authenticate', 'Basic realm="music"')
-            self.end_headers(); return
+            if path.startswith('/api/'):
+                self._json({'error': '未登录'}, 401)
+            else:
+                self._redirect('login')
+            return
         try:
             if path in ('/', '/index.html'):
-                data = (STATIC / 'index.html').read_bytes()
-                self.send_response(200)
-                self.send_header('Content-Type', 'text/html; charset=utf-8')
-                self.send_header('Content-Length', str(len(data)))
-                self.end_headers(); self.wfile.write(data)
+                self._serve_static('index.html')
             elif path == '/api/status':
                 total = sum(a['size_mb'] for a in scan_library())
                 self._json({'soulseek': state['soulseek'], 'user': SLSK_USER,
@@ -509,10 +540,28 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == '/login':
+            n = int(self.headers.get('Content-Length', 0))
+            form = urllib.parse.parse_qs(self.rfile.read(n).decode('utf-8', 'ignore'))
+            user = form.get('username', [''])[0]
+            pw = form.get('password', [''])[0]
+            if hmac.compare_digest(user, WEB_USER) and \
+                    hmac.compare_digest(pw, WEB_PASS):
+                token = secrets.token_urlsafe(32)
+                sessions[token] = time.time() + SESSION_TTL
+                self._redirect('./', f'music_session={token}; HttpOnly; '
+                                     f'SameSite=Lax; Max-Age={SESSION_TTL}')
+            else:
+                time.sleep(0.6)
+                self._redirect('login?error=1')
+            return
+        if parsed.path == '/logout':
+            sessions.pop(self._session_token(), None)
+            self._redirect('login', 'music_session=; HttpOnly; SameSite=Lax; '
+                                    'Max-Age=0')
+            return
         if not self._auth_ok():
-            self.send_response(401)
-            self.send_header('WWW-Authenticate', 'Basic realm="music"')
-            self.end_headers(); return
+            self._json({'error': '未登录'}, 401); return
         try:
             body = self._body()
             if parsed.path == '/api/search':
