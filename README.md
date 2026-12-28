@@ -1,28 +1,45 @@
-# 一体化音乐服务
+# lossless-music-stack
 
-把「找无损专辑 -> 下载 -> 自动入库 -> 补封面歌词 -> 手机听」整条流水线打包成一个 docker compose。
+轻量无损音乐服务：**只保留 Navidrome + 一个自研应用，两个容器**。
 
-## 组件
-| 服务 | 作用 |
-|---|---|
-| Navidrome | 音乐服务器，手机/电脑客户端播放（Subsonic 协议） |
-| Lidarr | 曲库管理，监控歌手新专辑，FLAC 优先质量规则 |
-| slskd | Soulseek 无头客户端，无损资源下载 |
-| Soularr | 桥：Lidarr 想要的专辑 -> slskd 搜索下载 -> 入库 |
-| music-sidecar（自研） | 下载完成自动按标签归档到 歌手/专辑；每日补缺失封面（iTunes 高清图嵌入）和同步歌词（LRCLIB） |
+旧版是 Navidrome + Lidarr + slskd + Soularr + sidecar 五个组件，太臃肿。
+新版把后四个合并成一个 Python 应用（基于 [aioslsk](https://github.com/JurgenR/aioslsk)
+Soulseek 协议库），只做实际用到的功能。
+
+## 功能
+
+- **找专辑**：Soulseek 搜索，按完整文件夹 / FLAC 优先 / 有空位排序选源
+- **下载队列**：进度、已下首数实时显示；下完自动按标签归档到 `music/<歌手>/<专辑>/`
+- **补封面歌词**：入库后自动从 iTunes 补封面（嵌入+cover.jpg）、LRCLIB 补同步歌词
+- **升级清理**：无损专辑入库后，可自动清理旧的低音质单曲（歌词保留，设置里开关，默认关）
+- **曲库网页**：手机端优先，Apple Music 风格，5 页（曲库 / 正在播放 / 找专辑 / 下载 / 设置）
+- **主题切换**：暗色 / 亮色 / 跟随系统
+- **播放**：迷你播放器 + 正在播放页（同步歌词）；填 Navidrome 账号走 Subsonic
+  流媒体 API，不填则直接播放本地文件（支持 Range 拖动）
+
+砍掉 Lidarr 意味着没有「监控歌手自动下新专辑」和 MusicBrainz 元数据库——
+实际用法是想听哪张搜哪张，Soulseek + iTunes 信息更新更快。
 
 ## 部署
+
 ```bash
-cp .env.example .env   # 填 Soulseek 账号和两个自设密码
+cp .env.example .env   # 改好 Soulseek / 网页账号密码
 docker compose up -d --build
 ```
-- Navidrome: http://127.0.0.1:4533（首次打开注册管理员）
-- Lidarr: http://127.0.0.1:8686（根目录选 /music，质量选 Lossless）
-- slskd: http://127.0.0.1:5030
-- 端口默认只绑本机，公网访问请用 Nginx 反代 + HTTPS，不要直接暴露
-- Soulseek 监听端口 50301 需要在防火墙/云安全组放行，否则只能被动连接、源会变少
 
-## 说明
-- 曲库在 ./music，下载暂存在 ./downloads，sidecar 确认文件稳定 2 分钟后自动归档
-- 封面/歌词补全每天跑一次，只补缺失的，不动已有文件
-- Soulseek 是 P2P，速度取决于分享者的上传带宽；热门专辑源多很快，冷门 OST 可能要等
+- Navidrome：`127.0.0.1:4533`
+- 本应用：`127.0.0.1:8687`（建议用 Nginx 反代 + HTTPS 对外，不要直接暴露）
+- Soulseek 监听端口默认 `50302`，需在防火墙 / 云安全组放行 TCP；
+  应用会把曲库目录共享出去（Soulseek 社区规矩，不共享会被很多用户拒绝下载）
+
+注意：Soulseek 同一账号只能一处在线。如果还在用 slskd，给本应用单独注册一个
+Soulseek 账号（新用户名+密码首次登录自动注册），不要共用。
+
+## 结构
+
+```
+app/main.py        # HTTP 服务 + Soulseek 客户端 + 下载/归档/清理逻辑（标准库，无 Web 框架）
+app/fix_meta.py    # 封面（iTunes）+ 歌词（LRCLIB）补全
+app/static/index.html  # 手机端前端（单文件，暗/亮主题）
+docker-compose.yml # navidrome + music-app
+```

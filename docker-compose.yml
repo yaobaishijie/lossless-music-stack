@@ -1,5 +1,6 @@
-# 一体化音乐服务：Navidrome 播放 + Lidarr 管理 + slskd/Soularr 无损下载 + sidecar 自动入库/补封面歌词
-# 用法：cp .env.example .env 改好密码 -> docker compose up -d
+# 轻量无损音乐服务：只保留 Navidrome + 本应用两个容器
+# （替代旧的 Lidarr + slskd + Soularr + sidecar 四件套）
+# 用法：cp .env.example .env 改好账号密码 -> docker compose up -d --build
 services:
   navidrome:
     image: deluan/navidrome:latest
@@ -14,70 +15,29 @@ services:
       - ./navidrome-data:/data
       - ./music:/music:ro
 
-  lidarr:
-    image: lscr.io/linuxserver/lidarr:latest
-    container_name: lidarr
+  music-app:
+    build: .
+    container_name: music-app
     restart: unless-stopped
     environment:
-      PUID: 1000
-      PGID: 1000
-      TZ: Asia/Shanghai
-    ports:
-      - "127.0.0.1:8686:8686"
-    volumes:
-      - ./lidarr:/config
-      - ./music:/music
-      - ./downloads:/downloads
-
-  slskd:
-    image: slskd/slskd:latest
-    container_name: slskd
-    restart: unless-stopped
-    user: "1000:1000"
-    environment:
-      SLSKD_SLSK_USERNAME: ${SOULSEEK_USERNAME}
-      SLSKD_SLSK_PASSWORD: ${SOULSEEK_PASSWORD}
-      SLSKD_USERNAME: ${WEB_USERNAME:-allen}
-      SLSKD_PASSWORD: ${SLSKD_WEB_PASSWORD}
-      SLSKD_API_KEY: ${SLSKD_API_KEY}
-      SLSKD_DOWNLOADS_DIR: /downloads
-      SLSKD_INCOMPLETE_DIR: /incomplete
-      SLSKD_SHARED_DIR: /music
-    ports:
-      - "127.0.0.1:5030:5030"
-      - "50301:50301"   # Soulseek 监听端口，需在防火墙/安全组放行
-    volumes:
-      - ./slskd:/app
-      - ./downloads:/downloads
-      - ./incomplete:/incomplete
-      - ./music:/music:ro
-
-  soularr:
-    image: mrusse08/soularr:latest
-    container_name: soularr
-    restart: unless-stopped
-    user: "1000:1000"
-    environment:
-      SCRIPT_INTERVAL: 300
-      WEBUI_ENABLED: "false"
-    volumes:
-      - ./downloads:/downloads
-      - ./soularr:/data
-    depends_on:
-      - lidarr
-      - slskd
-
-  # 本项目自研 sidecar：下载完成自动按标签归档入库 + 每日补封面/歌词
-  music-sidecar:
-    build: ./sidecar
-    container_name: music-sidecar
-    restart: unless-stopped
-    user: "1000:1000"
-    environment:
-      DOWNLOADS_DIR: /downloads
+      SOULSEEK_USERNAME: ${SOULSEEK_USERNAME}
+      SOULSEEK_PASSWORD: ${SOULSEEK_PASSWORD}
+      SLSK_LISTEN_PORT: ${SLSK_LISTEN_PORT:-50302}
+      WEB_USERNAME: ${WEB_USERNAME:-allen}
+      WEB_PASSWORD: ${WEB_PASSWORD}
       MUSIC_DIR: /music
-      STABLE_SECS: 120
-      FIX_INTERVAL_SECS: 86400
+      DOWNLOAD_DIR: /downloads
+      DATA_DIR: /data
+      NAVIDROME_URL: http://navidrome:4533
+      NAVIDROME_USERNAME: ${NAVIDROME_USERNAME:-}
+      NAVIDROME_PASSWORD: ${NAVIDROME_PASSWORD:-}
+      CLEANUP_OLD: ${CLEANUP_OLD:-false}
+    ports:
+      - "127.0.0.1:8687:8687"
+      - "${SLSK_LISTEN_PORT:-50302}:${SLSK_LISTEN_PORT:-50302}"  # Soulseek 监听端口，需在防火墙/安全组放行
     volumes:
-      - ./downloads:/downloads
       - ./music:/music
+      - ./downloads:/downloads
+      - ./app-data:/data
+    depends_on:
+      - navidrome
